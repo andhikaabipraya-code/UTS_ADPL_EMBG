@@ -31,4 +31,27 @@ public class InventarisController {
         }
         return "ERROR: Gagal memperbarui stok di database.";
     }
+
+    public String tambahBahanBaru(BahanMakanan bahan) {
+        if (bahan.getNamaProduk() == null || bahan.getNamaProduk().trim().isEmpty()) {
+            return "Nama bahan tidak boleh kosong!";
+        }
+        if (bahan.getJumlah() < 0 || bahan.getHarga() < 0) {
+            return "Harga dan jumlah stok tidak boleh negatif!";
+        }
+
+        boolean success = repository.tambahBahan(bahan);
+        if (success) {
+            return "SUCCESS: Bahan makanan baru berhasil ditambahkan.";
+        }
+        return "ERROR: Gagal menambahkan bahan makanan ke database.";
+    }
+
+    public String hapusBahan(int id) {
+        boolean success = repository.hapusBahan(id);
+        if (success) {
+            return "SUCCESS: Bahan makanan berhasil dihapus.";
+        }
+        return "ERROR: Gagal menghapus bahan (pastikan ID ditemukan).";
+    }
 }

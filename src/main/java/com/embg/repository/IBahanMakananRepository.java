@@ -8,4 +8,8 @@ public interface IBahanMakananRepository {
     List<BahanMakanan> getAllBahan();
 
     boolean updateStok(int id, int jumlahBaru);
+
+    boolean tambahBahan(BahanMakanan bahan);
+
+    boolean hapusBahan(int id);
 }

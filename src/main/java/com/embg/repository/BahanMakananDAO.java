@@ -84,4 +84,49 @@ public class BahanMakananDAO implements IBahanMakananRepository {
             return false;
         }
     }
+
+    @Override
+    public boolean tambahBahan(BahanMakanan bahan) {
+        try {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("namaProduk", bahan.getNamaProduk());
+            obj.addProperty("harga", bahan.getHarga());
+            obj.addProperty("jumlah", bahan.getJumlah());
+            obj.addProperty("satuan", bahan.getSatuan());
+            obj.addProperty("kalori", bahan.getInfoGizi().getKalori());
+            obj.addProperty("protein", bahan.getInfoGizi().getProtein());
+            obj.addProperty("karbohidrat", bahan.getInfoGizi().getKarbohidrat());
+            obj.addProperty("lemak", bahan.getInfoGizi().getLemak());
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BASE_URL))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(obj.toString()))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            return response.statusCode() == 201 || response.statusCode() == 200;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    @Override
+    public boolean hapusBahan(int id) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BASE_URL + "/" + id))
+                    .DELETE()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            return response.statusCode() == 204 || response.statusCode() == 200;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
 }
