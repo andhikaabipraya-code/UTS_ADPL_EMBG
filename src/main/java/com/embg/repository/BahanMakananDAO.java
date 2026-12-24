@@ -1,52 +1,85 @@
 package com.embg.repository;
 
-import com.embg.config.DatabaseConnection;
 import com.embg.model.BahanMakanan;
 import com.embg.model.NilaiGizi;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
-import java.sql.*;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 
 public class BahanMakananDAO implements IBahanMakananRepository {
 
+    private static final String BASE_URL = "http://localhost:8080/api/bahan";
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+
     @Override
     public List<BahanMakanan> getAllBahan() {
         List<BahanMakanan> list = new ArrayList<>();
-        String sql = "SELECT * FROM bahan_makanan";
 
-        try (Connection conn = DatabaseConnection.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BASE_URL))
+                    .GET()
+                    .build();
 
-            while (rs.next()) {
-                NilaiGizi gizi = new NilaiGizi(
-                        rs.getInt("kalori"), rs.getInt("protein"),
-                        rs.getInt("karbohidrat"), rs.getInt("lemak")
-                );
-                BahanMakanan bahan = new BahanMakanan(
-                        rs.getInt("id"),
-                        rs.getString("nama_produk"),
-                        rs.getInt("harga"),
-                        rs.getInt("jumlah"),
-                        rs.getString("satuan"),
-                        gizi
-                );
-                list.add(bahan);
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                JsonArray jsonArray = JsonParser.parseString(response.body()).getAsJsonArray();
+
+                for (JsonElement element : jsonArray) {
+                    JsonObject obj = element.getAsJsonObject();
+
+                    NilaiGizi gizi = new NilaiGizi(
+                            obj.get("kalori").getAsInt(),
+                            obj.get("protein").getAsInt(),
+                            obj.get("karbohidrat").getAsInt(),
+                            obj.get("lemak").getAsInt()
+                    );
+
+                    BahanMakanan bahan = new BahanMakanan(
+                            obj.get("id").getAsInt(),
+                            obj.get("namaProduk").getAsString(),
+                            obj.get("harga").getAsInt(),
+                            obj.get("jumlah").getAsInt(),
+                            obj.get("satuan").getAsString(),
+                            gizi
+                    );
+
+                    list.add(bahan);
+                }
+            } else {
+                System.err.println("Gagal mengambil data. Status code: " + response.statusCode());
             }
-        } catch (SQLException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
+
         return list;
     }
 
     @Override
     public boolean updateStok(int id, int jumlahBaru) {
-        String sql = "UPDATE bahan_makanan SET jumlah = ? WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        try {
+            String jsonBody = "{\"jumlah\":" + jumlahBaru + "}";
 
-            pstmt.setInt(1, jumlahBaru);
-            pstmt.setInt(2, id);
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BASE_URL + "/" + id))
+                    .header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            return response.statusCode() == 200;
+        } catch (Exception e) {
             e.printStackTrace();
             return false;
         }
